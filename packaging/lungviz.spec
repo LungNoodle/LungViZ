@@ -12,7 +12,7 @@ import os
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_all, collect_submodules
+from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules
 
 SPEC_DIR = Path(SPECPATH).resolve()
 REPO_ROOT = SPEC_DIR.parent
@@ -21,6 +21,8 @@ VERSION = os.environ.get("LUNGVIZ_VERSION", "0.0.0")
 datas = []
 binaries = []
 hiddenimports = collect_submodules("LungViZ") + ["polyscope_bindings"]
+# The application icon used for the window at run time.
+datas += collect_data_files("LungViZ")
 
 # polyscope ships a compiled extension plus shader and font resources;
 # trimesh, nibabel and pydicom load parts of themselves lazily.
@@ -35,8 +37,13 @@ for package in ("polyscope", "trimesh", "nibabel", "pydicom"):
 
 # Large optional packages that LungViZ never uses but that the dependency
 # scanners can pull in through optional imports.
+#
+# Pillow is excluded on purpose: when it is bundled, pydicom's optional
+# Pillow decoder changes pydicom's import order inside the frozen app and
+# pydicom fails to import. LungViZ reads uncompressed DICOM with numpy.
 excludes = [
     "IPython",
+    "PIL",
     "jupyter",
     "matplotlib",
     "notebook",
@@ -67,13 +74,12 @@ if sys.platform.startswith("linux"):
 
 pyz = PYZ(a.pure)
 
-icon = None
-for candidate in (SPEC_DIR / "icons" / "lungviz.ico", SPEC_DIR / "icons" / "lungviz.icns"):
-    if candidate.exists() and (
-        (sys.platform == "win32" and candidate.suffix == ".ico")
-        or (sys.platform == "darwin" and candidate.suffix == ".icns")
-    ):
-        icon = str(candidate)
+if sys.platform == "win32":
+    icon = str(REPO_ROOT / "src" / "LungViZ" / "resources" / "lungviz.ico")
+elif sys.platform == "darwin":
+    icon = str(SPEC_DIR / "icons" / "lungviz.icns")
+else:
+    icon = None  # Linux desktops take the icon from the .desktop entry
 
 exe = EXE(
     pyz,

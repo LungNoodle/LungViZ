@@ -58,6 +58,14 @@ Ubuntu
       tar xzf LungViZ-0.3.0-linux-x64.tar.gz
       ./LungViZ-0.3.0-linux-x64/LungViZ
 
+   To add LungViZ, with its icon, to the applications menu and dock, run the
+   included installer once from the extracted folder. Run it again if you
+   move the folder, or with ``--uninstall`` to remove the entry.
+
+   .. code-block:: console
+
+      ./LungViZ-0.3.0-linux-x64/install-desktop-entry.sh
+
    The program uses the desktop's OpenGL driver, X11 libraries, and C++
    runtime, which every standard Ubuntu desktop already has.
 
@@ -109,6 +117,25 @@ The packaging files live in ``packaging/``:
 ``lungviz_launcher.py``
    The application entry point used inside the bundle.
 
-To add an application icon, place ``lungviz.ico`` (Windows) or
-``lungviz.icns`` (macOS) in ``packaging/icons/``. The recipe picks them up
-automatically.
+``install-desktop-entry.sh``
+   Copied into the Linux bundle; adds the menu entry and icon.
+
+Application icon
+----------------
+
+The icon's source is ``packaging/icons/lungviz.svg``. The macOS bundle uses
+``packaging/icons/lungviz.icns``, and Windows uses
+``src/LungViZ/resources/lungviz.ico`` for both the ``.exe`` and the running
+window. ``src/LungViZ/resources/lungviz.png`` is the icon for Linux menu
+entries. After changing the SVG, export it to a 1024 px PNG and regenerate
+the other files, for example with Pillow:
+
+.. code-block:: python
+
+   from PIL import Image
+
+   image = Image.open("lungviz-1024.png").convert("RGBA")
+   image.resize((512, 512), Image.LANCZOS).save("src/LungViZ/resources/lungviz.png")
+   image.save("src/LungViZ/resources/lungviz.ico",
+              sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+   image.save("packaging/icons/lungviz.icns")

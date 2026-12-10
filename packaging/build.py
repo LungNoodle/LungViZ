@@ -107,6 +107,13 @@ def executable_path() -> Path:
     return bundle_path() / "LungViZ"
 
 
+def add_linux_extras() -> None:
+    installer = PACKAGING_DIR / "install-desktop-entry.sh"
+    target = bundle_path() / installer.name
+    shutil.copy2(installer, target)
+    target.chmod(0o755)
+
+
 def self_check() -> None:
     executable = executable_path()
     print(f"+ {executable} --self-check", flush=True)
@@ -160,6 +167,8 @@ def main(argv: list[str] | None = None) -> int:
     version = project_version()
     print(f"Building LungViZ {version} for {platform_name()}-{arch_name()}", flush=True)
     run_pyinstaller(version)
+    if sys.platform.startswith("linux"):
+        add_linux_extras()
     if not args.skip_check:
         self_check()
     if not args.no_archive:
