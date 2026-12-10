@@ -20,10 +20,10 @@ Available packages
    * - Ubuntu 22.04 or newer, ARM64
      - ``LungViZ-<version>-linux-arm64.tar.gz``
      - ``LungViZ``
-   * - macOS 11 or newer, Apple silicon
+   * - macOS 14 or newer, Apple silicon
      - ``LungViZ-<version>-macos-arm64.zip``
      - ``LungViZ.app``
-   * - macOS 11 or newer, Intel
+   * - macOS 14 or newer, Intel
      - ``LungViZ-<version>-macos-x64.zip``
      - ``LungViZ.app``
    * - Windows 10 or 11, x64

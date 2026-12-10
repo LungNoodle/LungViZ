@@ -118,6 +118,7 @@ if sys.platform == "darwin":
             "CFBundleShortVersionString": VERSION,
             "CFBundleVersion": VERSION,
             "NSHighResolutionCapable": True,
-            "LSMinimumSystemVersion": "11.0",
+            # numpy's macOS wheels for the build machines need macOS 14.
+            "LSMinimumSystemVersion": "14.0",
         },
     )

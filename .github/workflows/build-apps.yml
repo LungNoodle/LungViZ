@@ -19,6 +19,7 @@ jobs:
   build:
     name: ${{ matrix.label }}
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -31,8 +32,11 @@ jobs:
           - label: Ubuntu ARM64
             runner: ubuntu-22.04-arm
             arch: arm64
+          # macos-26 is the default Apple silicon image (macos-latest) and has
+          # the most capacity; macos-15 arm64 jobs can sit unassigned until
+          # GitHub cancels them.
           - label: macOS Apple silicon
-            runner: macos-15
+            runner: macos-26
             arch: arm64
           - label: macOS Intel
             runner: macos-15-intel
