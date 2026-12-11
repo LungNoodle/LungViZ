@@ -129,7 +129,7 @@ jobs:
           xcrun stapler validate "${{ steps.dmg.outputs.file }}"
 
       - name: Upload archive
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: LungViZ-${{ runner.os }}-${{ matrix.arch }}
           path: |
