@@ -21,10 +21,10 @@ Available packages
      - ``LungViZ-<version>-linux-arm64.tar.gz``
      - ``LungViZ``
    * - macOS 14 or newer, Apple silicon
-     - ``LungViZ-<version>-macos-arm64.zip``
+     - ``LungViZ-<version>-macos-arm64.dmg``
      - ``LungViZ.app``
    * - macOS 14 or newer, Intel
-     - ``LungViZ-<version>-macos-x64.zip``
+     - ``LungViZ-<version>-macos-x64.dmg``
      - ``LungViZ.app``
    * - Windows 10 or 11, x64
      - ``LungViZ-<version>-windows-x64.zip``
@@ -70,11 +70,14 @@ Ubuntu
    runtime, which every standard Ubuntu desktop already has.
 
 macOS
-   Unzip the archive and move ``LungViZ.app`` to **Applications**. The app is
-   not signed with an Apple Developer ID, so on first launch macOS blocks it.
-   Control-click the app, choose **Open**, and confirm. On recent macOS
-   versions you may instead need **System Settings** > **Privacy & Security**
-   > **Open Anyway**. Alternatively, clear the download flag in Terminal:
+   Open the ``.dmg`` file and drag ``LungViZ.app`` onto the **Applications**
+   shortcut. Builds made with the Apple signing secrets (see
+   :ref:`macos-signing`) are signed and notarized, so they open normally.
+
+   An unsigned build is blocked on first launch. Control-click the app,
+   choose **Open**, and confirm. On recent macOS versions you may instead
+   need **System Settings** > **Privacy & Security** > **Open Anyway**.
+   Alternatively, clear the download flag in Terminal:
 
    .. code-block:: console
 
@@ -119,6 +122,44 @@ The packaging files live in ``packaging/``:
 
 ``install-desktop-entry.sh``
    Copied into the Linux bundle; adds the menu entry and icon.
+``make_dmg.sh``
+   Wraps the macOS app in a disk image. It uses ``create-dmg``
+   (``brew install create-dmg``) when available and plain ``hdiutil``
+   otherwise.
+
+.. _macos-signing:
+
+Signing and notarizing macOS apps
+---------------------------------
+
+The workflow signs ``LungViZ.app`` with a Developer ID Application
+certificate (hardened runtime, secure timestamp), wraps it in a DMG,
+submits the DMG to Apple's notary service, and staples the notarization
+ticket to it. These steps run only when the following repository secrets
+are set under **Settings** > **Secrets and variables** > **Actions**.
+Without them the DMG is built unsigned and the rest of the build still runs.
+
+``APPLE_DEV_APP_CERT``
+   The Developer ID Application certificate and its private key, exported
+   from Keychain Access as a ``.p12`` file and base64 encoded, for example
+   with ``base64 -i certificate.p12 | pbcopy``.
+``APPLE_DEV_APP_CERT_PASSWORD``
+   The password chosen when exporting the ``.p12`` file.
+``APPLE_DEV_ID_APPLICATION``
+   The signing identity name, such as
+   ``Developer ID Application: Your Name (TEAMID1234)``. ``security
+   find-identity -v -p codesigning`` lists it.
+``APPLE_NOTARIZATION_USERNAME``
+   The Apple ID email of the developer account.
+``APPLE_NOTARIZATION_PASSWORD``
+   An app-specific password for that Apple ID, created at
+   `account.apple.com <https://account.apple.com>`_ under **Sign-In and
+   Security** > **App-Specific Passwords**.
+``APPLE_DEV_TEAM_ID``
+   The 10-character Team ID shown in the Apple Developer account's
+   membership details.
+
+Signing needs the first three secrets; notarization needs all six.
 
 Application icon
 ----------------

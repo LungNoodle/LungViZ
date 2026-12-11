@@ -20,6 +20,12 @@ jobs:
     name: ${{ matrix.label }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
+    env:
+      # macOS signing and notarization run only when the Apple secrets are
+      # set (they are never available to pull requests from forks). Without
+      # them the DMG is built unsigned so the rest of the pipeline still runs.
+      MACOS_SIGN: ${{ secrets.APPLE_DEV_APP_CERT != '' && secrets.APPLE_DEV_ID_APPLICATION != '' }}
+      MACOS_NOTARIZE: ${{ secrets.APPLE_DEV_APP_CERT != '' && secrets.APPLE_DEV_ID_APPLICATION != '' && secrets.APPLE_NOTARIZATION_USERNAME != '' && secrets.APPLE_NOTARIZATION_PASSWORD != '' && secrets.APPLE_DEV_TEAM_ID != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -51,7 +57,7 @@ jobs:
             arch: arm64
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
 
       - uses: actions/setup-python@v6
         with:
@@ -77,8 +83,50 @@ jobs:
       - name: Run tests
         run: python -m pytest -q
 
+      - name: Install create-dmg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install create-dmg
+
+      - name: Import Certificates (macOS)
+        if: runner.os == 'macOS' && env.MACOS_SIGN == 'true'
+        uses: apple-actions/import-codesign-certs@v7
+        with:
+          p12-file-base64: ${{ secrets.APPLE_DEV_APP_CERT }}
+          p12-password: ${{ secrets.APPLE_DEV_APP_CERT_PASSWORD }}
+
       - name: Build application
+        if: runner.os != 'macOS'
         run: python packaging/build.py
+
+      - name: Build application (macOS)
+        if: runner.os == 'macOS'
+        run: python packaging/build.py --no-archive
+
+      - name: Codesign application (macOS)
+        if: runner.os == 'macOS' && env.MACOS_SIGN == 'true'
+        env:
+          APPLE_DEV_ID_APPLICATION: ${{ secrets.APPLE_DEV_ID_APPLICATION }}
+        run: |
+          codesign --force -s "$APPLE_DEV_ID_APPLICATION" -v dist/LungViZ.app --deep --strict --options=runtime --timestamp
+          codesign --verify --deep --strict --verbose=2 dist/LungViZ.app
+
+      - name: Create DMG (macOS)
+        if: runner.os == 'macOS'
+        id: dmg
+        run: |
+          python packaging/build.py --archive-only
+          echo "file=$(ls dist/*.dmg)" >> "$GITHUB_OUTPUT"
+
+      - name: Notarize and Staple installer (macOS)
+        if: runner.os == 'macOS' && env.MACOS_NOTARIZE == 'true'
+        env:
+          APPLE_NOTARIZATION_USERNAME: ${{ secrets.APPLE_NOTARIZATION_USERNAME }}
+          APPLE_NOTARIZATION_PASSWORD: ${{ secrets.APPLE_NOTARIZATION_PASSWORD }}
+          APPLE_DEV_TEAM_ID: ${{ secrets.APPLE_DEV_TEAM_ID }}
+        run: |
+          xcrun notarytool submit "${{ steps.dmg.outputs.file }}" --apple-id "$APPLE_NOTARIZATION_USERNAME" --password "$APPLE_NOTARIZATION_PASSWORD" --team-id "$APPLE_DEV_TEAM_ID" --wait
+          xcrun stapler staple "${{ steps.dmg.outputs.file }}"
+          xcrun stapler validate "${{ steps.dmg.outputs.file }}"
 
       - name: Upload archive
         uses: actions/upload-artifact@v5
@@ -87,6 +135,7 @@ jobs:
           path: |
             dist/*.zip
             dist/*.tar.gz
+            dist/*.dmg
           if-no-files-found: error
 
   release:

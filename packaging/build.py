@@ -10,7 +10,7 @@ The bundle is written to ``dist/`` and an archive ready for download is
 written next to it:
 
 * Windows: ``dist/LungViZ-<version>-windows-<arch>.zip``
-* macOS:   ``dist/LungViZ-<version>-macos-<arch>.zip`` (contains LungViZ.app)
+* macOS:   ``dist/LungViZ-<version>-macos-<arch>.dmg`` (contains LungViZ.app)
 * Linux:   ``dist/LungViZ-<version>-linux-<arch>.tar.gz``
 
 PyInstaller cannot cross-compile, so each archive must be built on the
@@ -120,8 +120,24 @@ def self_check() -> None:
     subprocess.run([str(executable), "--self-check"], check=True, timeout=300)
 
 
+def archive_stem(version: str) -> str:
+    return f"LungViZ-{version}-{platform_name()}-{arch_name()}"
+
+
+def make_dmg(version: str) -> Path:
+    dmg = DIST_DIR / f"{archive_stem(version)}.dmg"
+    subprocess.run(
+        ["bash", str(PACKAGING_DIR / "make_dmg.sh"), str(bundle_path()), str(dmg)],
+        check=True,
+    )
+    return dmg
+
+
 def make_archive(version: str) -> Path:
-    stem = f"LungViZ-{version}-{platform_name()}-{arch_name()}"
+    if sys.platform == "darwin":
+        return make_dmg(version)
+
+    stem = archive_stem(version)
     source = bundle_path()
 
     if sys.platform.startswith("linux"):
@@ -133,20 +149,12 @@ def make_archive(version: str) -> Path:
     archive = DIST_DIR / f"{stem}.zip"
     if archive.exists():
         archive.unlink()
-    if sys.platform == "darwin":
-        # ditto keeps the symlinks, permissions and code signature that a
-        # macOS .app bundle relies on; Python's zipfile would drop them.
-        subprocess.run(
-            ["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(source), str(archive)],
-            check=True,
-        )
-    else:
-        staging = DIST_DIR / stem
-        if staging.exists():
-            shutil.rmtree(staging)
-        shutil.copytree(source, staging)
-        shutil.make_archive(str(DIST_DIR / stem), "zip", root_dir=DIST_DIR, base_dir=stem)
+    staging = DIST_DIR / stem
+    if staging.exists():
         shutil.rmtree(staging)
+    shutil.copytree(source, staging)
+    shutil.make_archive(str(DIST_DIR / stem), "zip", root_dir=DIST_DIR, base_dir=stem)
+    shutil.rmtree(staging)
     return archive
 
 
@@ -160,11 +168,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-archive",
         action="store_true",
-        help="Leave the bundle in dist/ without creating a .zip or .tar.gz",
+        help="Leave the bundle in dist/ without creating a .zip, .tar.gz or .dmg",
+    )
+    parser.add_argument(
+        "--archive-only",
+        action="store_true",
+        help=(
+            "Skip PyInstaller and only archive the bundle already in dist/, "
+            "e.g. after code signing the macOS app"
+        ),
     )
     args = parser.parse_args(argv)
 
     version = project_version()
+    if args.archive_only:
+        archive = make_archive(version)
+        print(f"Created {archive}", flush=True)
+        return 0
+
     print(f"Building LungViZ {version} for {platform_name()}-{arch_name()}", flush=True)
     run_pyinstaller(version)
     if sys.platform.startswith("linux"):

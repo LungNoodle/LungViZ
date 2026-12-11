@@ -91,7 +91,8 @@ from the workflow run's artifacts, or build one for your own machine::
    python -m pip install . -r packaging/requirements.txt
    python packaging/build.py
 
-See ``docs/desktop-apps.rst`` for first-launch steps on each platform.
+See ``docs/desktop-apps.rst`` for first-launch steps on each platform and
+the secrets used to sign and notarize the macOS DMGs.
 
 Usage notes
 -----------
