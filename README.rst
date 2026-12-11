@@ -80,6 +80,20 @@ Or try the included small branching airway example::
 
    lungviz examples/sample.exnode examples/sample.exelem examples/sample.exdata
 
+Desktop apps
+------------
+
+Standalone applications that need no Python installation are built for
+Ubuntu (x64 and ARM64), macOS (Apple silicon and Intel), and Windows (x64 and
+ARM64) by the **Build desktop apps** GitHub Actions workflow. Download them
+from the workflow run's artifacts, or build one for your own machine::
+
+   python -m pip install . -r packaging/requirements.txt
+   python packaging/build.py
+
+See ``docs/desktop-apps.rst`` for first-launch steps on each platform and
+the secrets used to sign and notarize the macOS DMGs.
+
 Usage notes
 -----------
 

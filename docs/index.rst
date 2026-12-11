@@ -14,4 +14,5 @@ compare geometry with grayscale CT slices in the same 3D scene.
    ct
    editing
    troubleshooting
+   desktop-apps
    building

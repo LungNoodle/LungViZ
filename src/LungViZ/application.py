@@ -36,6 +36,7 @@ from .scene import (
 )
 from .surface import SURFACE_EXTENSIONS, load_surface_scene
 from .volume import CTVolume, load_dicom_directory, load_nifti
+from .window_icon import apply_window_icon, set_windows_app_id
 
 
 GEOMETRY_FILTERS = (
@@ -2797,8 +2798,10 @@ class LungVizApplication:
     def run(self, initial_paths: Sequence[str | Path] = ()) -> None:
         import polyscope as ps
 
+        set_windows_app_id()
         ps.set_program_name("LungViZ")
         ps.init()
+        apply_window_icon("LungViZ")
         self._native_screenshot_snapshot = self._native_screenshot_files()
         ps.set_ground_plane_mode("none")
         ps.set_navigation_style("free")
